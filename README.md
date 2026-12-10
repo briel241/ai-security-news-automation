@@ -1,6 +1,6 @@
 # AI·정보보안 뉴스 요약 자동화
 
-공식 RSS에서 AI 또는 정보보안 기사 한 건을 골라 한국어로 최대 3줄 요약하고, 발행일시와 원문 링크를 Notion에 저장한다.
+국내 매체 공식 RSS에서 국내 AI 또는 정보보안 기사 한 건을 골라 한국어로 최대 3줄 요약하고, 발행일시와 원문 링크를 Notion에 저장한다.
 
 | 항목 | 설정 |
 |---|---|
@@ -8,25 +8,25 @@
 | 생성형 AI | Gemini API, `gemini-3.5-flash-lite` |
 | 저장 도구 | Notion 데이터베이스 |
 | 실행 시각 | 매일 09:00 (Asia/Seoul) |
-| 데이터베이스 | [AI·정보보안 뉴스 요약](https://app.notion.com/p/432ff7e617c6815d811ccd9c0d68da14) · 보기 공유 검증 대기 |
+| 데이터베이스 | [AI·정보보안 뉴스 요약](https://app.notion.com/p/432ff7e617c6815d811ccd9c0d68da14?v=432ff7e617c681788afd000c09862d4c&source=copy_link) · 공유 링크 |
 
 ## 작업 과정
 
 1. Notion에 기사 속성 여섯 개를 정의했다.
-2. 두 RSS에서 제목, 원문 링크, 발행일시와 피드 본문을 수집하도록 n8n 워크플로우를 구성했다.
+2. 국내 매체 두 곳의 RSS에서 제목, 원문 링크, 발행일시와 피드 본문을 수집하도록 n8n 워크플로우를 구성했다.
 3. 주제와 필수 필드를 검증하고 최신순 후보에서 저장 이력을 조회한다.
 4. 미저장 기사 한 건을 Gemini로 전달해 요약과 감성 태그를 함께 받는다.
 5. 샘플 입력으로 기사 선별, 중복 스킵, 3줄 제한과 속성 매핑을 검증했다. 실제 RSS → Gemini → Notion 저장을 수동 실행으로 검증했고, 서울 시간 매일 09시 예약 워크플로우를 게시했다. 첫 09시 예약 실행 기록은 확인 대기 중이다.
-6. [노션 예시 기사](https://app.notion.com/p/432ff7e617c681f3bb03eed6e50fc458)는 ChatGPT가 원문을 요약해 노션에 직접 저장한 행이다. [검증 기사](https://app.notion.com/p/432ff7e617c68142866ae613ffc5d7aa)는 2026-12-11 로컬 n8n 실행으로 생성했다. Gemini 3.1 Flash-Lite가 일시적인 과부하 오류를 반환해 무료 티어가 있는 Gemini 3.5 Flash-Lite로 변경했다.
+6. 2026-12-11에 국내 RSS 두 곳에서 후보를 수집했고, [보안뉴스 기사](https://app.notion.com/p/432ff7e617c681bdbddcdff1853237f0)가 n8n 실행으로 저장된 것을 확인했다. 제출용 노션 표에는 AI타임스와 보안뉴스 기사만 표시한다. Gemini 3.1 Flash-Lite가 일시적인 과부하 오류를 반환해 무료 티어가 있는 Gemini 3.5 Flash-Lite로 변경했다.
 
 ## 주제 필터링
 
 | 주제 | 키워드 예시 | 선택 이유 |
 |---|---|---|
 | AI | 생성형 AI, 인공지능, AI 에이전트, artificial intelligence, generative AI, LLM, large language model, Gemini, Anthropic, ChatGPT, Gemini, Copilot, machine learning | 모델·서비스 출시와 AI 기술 변화를 포함한다. |
-| 정보보안 | 침해사고, 랜섬웨어, 취약점, 보안 패치, cybersecurity, ransomware, vulnerability, data breach, malware, phishing, cyberattack, CVE, security update | 사고·취약점·보안 업데이트를 수집한다. |
+| 정보보안 | 침해사고, 랜섬웨어, 취약점, 보안 패치, 정보보호, 사이버 공격, 개인정보 유출, 악성코드, 피싱, 해킹, CVE | 사고·취약점·보안 업데이트를 수집한다. |
 
-제목, RSS 카테고리, 본문 앞부분에서 어느 한 주제라도 일치하면 후보에 넣는다. [TechCrunch AI RSS](https://techcrunch.com/category/artificial-intelligence/feed/)와 [BleepingComputer RSS](https://www.bleepingcomputer.com/feed/)를 사용한다. 피드가 제공하는 본문·발췌문만 쓰고, HTML과 스크립트를 텍스트에서 제거한다. 발행 시각이 있는 항목과 본문 120자 이상인 항목을 골라 정보가 부족한 상태에서 요약이 생성되는 일을 줄인다.
+제목, RSS 카테고리, 본문 앞부분에 AI 또는 보안 키워드가 있는 한국어 기사를 고른다. [AI타임스 RSS](https://www.aitimes.com/rss/allArticle.xml)와 [보안뉴스 RSS](https://cdn.boannews.com/rss/gn_rss_allArticle.xml)를 사용한다. 기사 제목이나 본문 앞 240자에서 국내 지역·기관·기업 단서를 확인하고, 제목이 해외 지역으로 시작하며 제목에 국내 단서가 없으면 제외한다. 국내 관련성은 키워드 규칙이라 일부 누락이나 오분류가 가능하다. 발행 시각과 75자 이상의 본문 또는 RSS 발췌가 있는 항목만 사용한다. 기사 사이트를 별도로 크롤링하지 않는다.
 
 ## 오류 처리와 비용
 

@@ -36,7 +36,7 @@
     },
     {
       "id": "00000000-0000-4000-8000-000000000003",
-      "name": "TechCrunch AI RSS",
+      "name": "AI타임스 RSS",
       "type": "n8n-nodes-base.rssFeedRead",
       "typeVersion": 1.2,
       "position": [
@@ -44,7 +44,7 @@
         20
       ],
       "parameters": {
-        "url": "https://techcrunch.com/category/artificial-intelligence/feed/",
+        "url": "https://www.aitimes.com/rss/allArticle.xml",
         "options": {}
       },
       "retryOnFail": true,
@@ -55,7 +55,7 @@
     },
     {
       "id": "00000000-0000-4000-8000-000000000004",
-      "name": "BleepingComputer RSS",
+      "name": "보안뉴스 RSS",
       "type": "n8n-nodes-base.rssFeedRead",
       "typeVersion": 1.2,
       "position": [
@@ -63,7 +63,7 @@
         240
       ],
       "parameters": {
-        "url": "https://www.bleepingcomputer.com/feed/",
+        "url": "https://cdn.boannews.com/rss/gn_rss_allArticle.xml",
         "options": {}
       },
       "retryOnFail": true,
@@ -95,7 +95,7 @@
         120
       ],
       "parameters": {
-        "jsCode": "const ai = /생성형\\s*AI|인공지능|AI\\s*에이전트|\\b(?:artificial intelligence|generative ai|llms?|ai agents?|large language models?|openai|anthropic|chatgpt|gemini|copilot|machine learning)\\b/i;\nconst security = /침해사고|랜섬웨어|취약점|보안\\s*패치|\\b(?:cybersecurity|ransomware|vulnerabilit(?:y|ies)|data breach(?:es)?|malware|phishing|cyberattack|cve-\\d{4}-\\d+|security updates?)\\b/i;\nfunction plain(value) {\n  return String(value ?? '').replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi, ' ')\n    .replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style>/gi, ' ').replace(/<[^>]+>/g, ' ')\n    .replace(/&(?:nbsp|amp|quot|apos|lt|gt|#39);/gi, (entity) => ({\n      '&nbsp;':' ', '&amp;':'&', '&quot;':'\"', '&apos;':\"'\", '&lt;':'<', '&gt;':'>', '&#39;':\"'\"\n    })[entity.toLowerCase()] ?? entity).replace(/\\s+/g, ' ').trim();\n}\nfunction canonical(link) {\n  const match = /^(https?):\\/\\/([^/?#]+)([^?#]*)(?:\\?([^#]*))?/i.exec(link);\n  if (!match || !/^[a-z0-9.-]+(?::\\d+)?$/i.test(match[2])) return '';\n  const query = (match[4] ?? '').split('&').filter(part => part && !/^(utm_[^=]+|fbclid|gclid|mc_cid|mc_eid)(=|$)/i.test(part)).sort();\n  return 'https://' + match[2].toLowerCase().replace(/^www\\./,'') + (match[3].replace(/\\/+$/,'') || '/') + (query.length ? '?' + query.join('&') : '');\n}\nconst candidates = [];\nconst inputs = $input.all().map(item => item.json);\nconst feedErrors = inputs.filter(entry => entry.error).length;\nfor (const entry of inputs) {\n  const title = plain(entry.title);\n  const url = String(entry.link ?? '').trim();\n  const key = canonical(url);\n  const sourceDate = String(entry.isoDate ?? entry.pubDate ?? '').trim();\n  const timestamp = Date.parse(sourceDate);\n  const hasTime = /\\d{2}:\\d{2}/.test(sourceDate);\n  const body = [entry['content:encoded'], entry.content, entry.description, entry.summary, entry.contentSnippet]\n    .map(plain).sort((a,b) => b.length - a.length)[0];\n  if (!title || !key || key.length > 1500 || !hasTime || !Number.isFinite(timestamp) || body.length < 120) continue;\n  const categories = Array.isArray(entry.categories) ? entry.categories.join(' ') : String(entry.categories ?? '');\n  const topicText = title + ' ' + categories + ' ' + body.slice(0, 1000);\n  if (!ai.test(topicText) && !security.test(topicText)) continue;\n  candidates.push({title: title.slice(0, 300), url, key, published: new Date(timestamp).toISOString(), body: body.slice(0, 14000)});\n}\ncandidates.sort((a,b) => b.published.localeCompare(a.published) || a.key.localeCompare(b.key));\nconst unique = [...new Map(candidates.slice().reverse().map(article => [article.key,article])).values()].reverse().slice(0, 20);\nif (feedErrors >= 2 && unique.length === 0) throw new Error('두 RSS 피드를 읽지 못했습니다.');\nconst filters = unique.map(article => ({property:'기사 키',rich_text:{equals:article.key}}));\nconst lookupBody = {page_size:100,filter:filters.length === 1 ? filters[0] : {or:filters}};\nreturn [{json:{candidates:unique,lookupBody, feedErrors, available:unique.length > 0, status:unique.length ? 'candidates' : 'skipped_no_eligible_article'}}];"
+        "jsCode": "const ai = /생성형\\s*AI|인공지능|AI\\s*에이전트|생성\\s*AI|AI\\s*모델|거대\\s*언어\\s*모델|대규모\\s*언어\\s*모델|머신러닝|피지컬\\s*AI|챗GPT|제미나이|클로드|앤트로픽|오픈AI|\\bAI\\b|\\b(?:artificial intelligence|generative ai|llms?|ai agents?|large language models?|openai|anthropic|chatgpt|gemini|copilot|machine learning)\\b/i;\nconst security = /침해\\s*사고|랜섬웨어|취약점|보안\\s*패치|정보\\s*보호|정보\\s*보안|사이버\\s*보안|사이버\\s*공격|개인정보\\s*유출|정보\\s*유출|악성코드|피싱|해킹|제로데이|공급망\\s*보안|\\b(?:cybersecurity|ransomware|vulnerabilit(?:y|ies)|data breach(?:es)?|malware|phishing|cyberattack|cve-\\d{4}-\\d+|security updates?)\\b/i;\nconst koreanOutlets = /^https:\\/\\/(?:aitimes\\.com|boannews\\.com)(?:\\/|$)/i;\nconst domestic = /대한민국|국내|국산|한국(?!어)|서울|경기|부산|대구|인천|광주|대전|울산|세종|제주|판교|과기정통부|과학기술정보통신부|개인정보보호위원회|개인정보위|금융보안원|국가정보원|한국인터넷진흥원|\\bKISA\\b|네이버|카카오|삼성전자|삼성SDS|엘지유플러스|\\bLG\\s*유플러스\\b|\\bSKT\\b|SK텔레콤|\\bKT\\b|안랩|SK쉴더스|웅진|한컴|뤼튼|업스테이지|솔트룩스|카이스트|\\bKAIST\\b/i;\nconst overseasLead = /^(?:미국|미\\s|美|중국|中|일본|日|유럽|EU\\b|영국|프랑스|독일|러시아|이스라엘|인도|캐나다|호주|싱가포르|대만)/i;\nfunction plain(value) {\n  return String(value ?? '').replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi, ' ')\n    .replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style>/gi, ' ').replace(/<[^>]+>/g, ' ')\n    .replace(/&(?:nbsp|amp|quot|apos|lt|gt|#39);/gi, (entity) => ({\n      '&nbsp;':' ', '&amp;':'&', '&quot;':'\"', '&apos;':\"'\", '&lt;':'<', '&gt;':'>', '&#39;':\"'\"\n    })[entity.toLowerCase()] ?? entity).replace(/\\s+/g, ' ').trim();\n}\nfunction canonical(link) {\n  const match = /^(https?):\\/\\/([^/?#]+)([^?#]*)(?:\\?([^#]*))?/i.exec(link);\n  if (!match || !/^[a-z0-9.-]+(?::\\d+)?$/i.test(match[2])) return '';\n  const query = (match[4] ?? '').split('&').filter(part => part && !/^(utm_[^=]+|fbclid|gclid|mc_cid|mc_eid)(=|$)/i.test(part)).sort();\n  return 'https://' + match[2].toLowerCase().replace(/^www\\./,'') + (match[3].replace(/\\/+$/,'') || '/') + (query.length ? '?' + query.join('&') : '');\n}\nconst candidates = [];\nconst inputs = $input.all().map(item => item.json);\nconst feedErrors = inputs.filter(entry => entry.error).length;\nfor (const entry of inputs) {\n  const title = plain(entry.title);\n  const url = String(entry.link ?? '').trim();\n  const key = canonical(url);\n  const sourceDate = String(entry.isoDate ?? entry.pubDate ?? '').trim();\n  const timestamp = Date.parse(sourceDate);\n  const hasTime = /\\d{2}:\\d{2}/.test(sourceDate);\n  const body = [entry['content:encoded'], entry.content, entry.description, entry.summary, entry.contentSnippet]\n    .map(plain).sort((a,b) => b.length - a.length)[0];\n  if (!title || !key || key.length > 1500 || !hasTime || !Number.isFinite(timestamp) || body.length < 75) continue;\n  if (!koreanOutlets.test(key) || !/[가-힣]{2}/.test(title)) continue;\n  const domesticTitle = domestic.test(title);\n  if (!domesticTitle && (overseasLead.test(title) || !domestic.test(body.slice(0, 240)))) continue;\n  const categories = Array.isArray(entry.categories) ? entry.categories.join(' ') : String(entry.categories ?? '');\n  const topicText = title + ' ' + categories + ' ' + body.slice(0, 1000);\n  if (!ai.test(topicText) && !security.test(topicText)) continue;\n  candidates.push({title: title.slice(0, 300), url, key, published: new Date(timestamp).toISOString(), body: body.slice(0, 14000)});\n}\ncandidates.sort((a,b) => b.published.localeCompare(a.published) || a.key.localeCompare(b.key));\nconst unique = [...new Map(candidates.slice().reverse().map(article => [article.key,article])).values()].reverse().slice(0, 20);\nif (feedErrors >= 2 && unique.length === 0) throw new Error('두 RSS 피드를 읽지 못했습니다.');\nconst filters = unique.map(article => ({property:'기사 키',rich_text:{equals:article.key}}));\nconst lookupBody = {page_size:100,filter:filters.length === 1 ? filters[0] : {or:filters}};\nreturn [{json:{candidates:unique,lookupBody, feedErrors, available:unique.length > 0, status:unique.length ? 'candidates' : 'skipped_no_eligible_article'}}];"
       }
     },
     {
@@ -463,12 +463,12 @@
       "main": [
         [
           {
-            "node": "TechCrunch AI RSS",
+            "node": "AI타임스 RSS",
             "type": "main",
             "index": 0
           },
           {
-            "node": "BleepingComputer RSS",
+            "node": "보안뉴스 RSS",
             "type": "main",
             "index": 0
           }
@@ -479,36 +479,14 @@
       "main": [
         [
           {
-            "node": "TechCrunch AI RSS",
+            "node": "AI타임스 RSS",
             "type": "main",
             "index": 0
           },
           {
-            "node": "BleepingComputer RSS",
+            "node": "보안뉴스 RSS",
             "type": "main",
             "index": 0
-          }
-        ]
-      ]
-    },
-    "TechCrunch AI RSS": {
-      "main": [
-        [
-          {
-            "node": "RSS 합치기",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "BleepingComputer RSS": {
-      "main": [
-        [
-          {
-            "node": "RSS 합치기",
-            "type": "main",
-            "index": 1
           }
         ]
       ]
@@ -669,6 +647,28 @@
             "node": "3줄 및 속성 검증",
             "type": "main",
             "index": 0
+          }
+        ]
+      ]
+    },
+    "AI타임스 RSS": {
+      "main": [
+        [
+          {
+            "node": "RSS 합치기",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "보안뉴스 RSS": {
+      "main": [
+        [
+          {
+            "node": "RSS 합치기",
+            "type": "main",
+            "index": 1
           }
         ]
       ]
